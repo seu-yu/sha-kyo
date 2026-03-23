@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f2eb;
+  --surface: #faf8f3;
+  --ink: #1a1814;
+  --ink-muted: #9a9488;
+  --ink-ghost: rgba(26,24,20,0.18);
+  --accent: #c8531a;
+  --success: #2d7a4f;
+  --border: rgba(26,24,20,0.1);
+  --border-strong: rgba(26,24,20,0.22);
+  --font-mono: 'DM Mono', monospace;
+  --font-sans: 'DM Sans', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1.5rem 4rem;
+}
+
+header {
+  width: 100%;
+  max-width: 720px;
+  padding: 2.5rem 0 2rem;
+  border-bottom: 0.5px solid var(--border-strong);
+  margin-bottom: 2.5rem;
+}
+
+.logo {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.main { width: 100%; max-width: 720px; }
+
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+}
+
+button {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.btn-primary { background: var(--ink); color: var(--bg); border: none; padding: 10px 24px; }
+.btn-primary:hover { background: #333; }
+.btn-ghost { background: transparent; color: var(--ink-muted); border: 0.5px solid var(--border-strong); padding: 9px 18px; }
+.btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+.btn-row { display: flex; gap: 10px; margin-top: 14px; align-items: center; }
+
+/* SETUP */
+textarea {
+  width: 100%;
+  min-height: 140px;
+  background: var(--surface);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--ink-ghost); }
+
+/* READ */
+.read-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.read-badge {
+  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: var(--font-mono); color: var(--accent);
+  border: 0.5px solid var(--accent); padding: 3px 9px; border-radius: 3px; opacity: 0.7;
+}
+.read-body {
+  background: var(--surface);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 28px 32px 32px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.9;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.read-footer { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+.read-note { margin-left: auto; font-size: 11px; font-family: var(--font-mono); color: var(--ink-muted); }
+
+/* TYPING STATS */
+.type-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.stats { display: flex; gap: 24px; }
+.stat-label { display: block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-mono); color: var(--ink-muted); }
+.stat-value { font-size: 20px; font-family: var(--font-mono); font-weight: 300; }
+.progress-track { height: 2px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.progress-fill { height: 100%; background: var(--ink); width: 0%; transition: width 0.08s linear; border-radius: 99px; }
+
+/* TYPING BOX — core */
+.type-box {
+  background: var(--surface);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 28px 32px 32px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.9;
+  cursor: text;
+  position: relative;
+}
+
+/* 文字色 */
+.ch-ghost { color: var(--ink-ghost); }
+.ch-ok    { color: var(--ink); }
+.ch-err   { color: var(--accent); text-decoration: underline wavy; text-underline-offset: 3px; }
+
+/* カーソル */
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--accent);
+  vertical-align: text-bottom;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+.hidden-inp {
+  position: absolute; opacity: 0;
+  width: 0; height: 0; pointer-events: none;
+}
+
+.focus-note { font-size: 11px; font-family: var(--font-mono); color: var(--ink-muted); text-align: right; margin-top: 6px; }
+
+/* COMPLETE */
+.complete-bar {
+  display: none; margin-top: 18px; padding: 14px 20px;
+  background: var(--surface); border: 0.5px solid var(--border-strong);
+  border-left: 3px solid var(--success); border-radius: 4px;
+  font-family: var(--font-mono); font-size: 13px; color: var(--success);
+  align-items: center; gap: 12px;
+}
+.complete-bar.show { display: flex; }
+.complete-score { margin-left: auto; font-size: 12px; color: var(--ink-muted); }
+
+.rule { width: 100%; max-width: 720px; height: 0.5px; background: var(--border); margin: 2.5rem 0; }
+.wm { font-family: var(--font-mono); font-size: 11px; color: var(--ink-ghost); letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Typing Practice</div>
+</header>
+
+<div class="main">
+
+  <div id="screen-setup">
+    <p class="section-label">テキストを入力</p>
+    <textarea id="source" placeholder="練習したいテキストを貼り付けてください..."></textarea>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="gotoRead()">次へ →</button>
+      <button class="btn-ghost"   onclick="loadSample()">サンプルを使う</button>
+    </div>
+  </div>
+
+  <div id="screen-read" style="display:none;">
+    <div class="read-header">
+      <p class="section-label" style="margin-bottom:0;">全文を読む</p>
+      <span class="read-badge">Step 1 · Read</span>
+    </div>
+    <div class="read-body" id="read-body"></div>
+    <div class="read-footer">
+      <button class="btn-ghost"   onclick="gotoSetup()">← 戻る</button>
+      <button class="btn-primary" onclick="gotoType()">タイピングへ →</button>
+      <span class="read-note">構造を把握してからスタート</span>
+    </div>
+  </div>
+
+  <div id="screen-type" style="display:none;">
+    <div class="type-meta">
+      <div class="stats">
+        <div><span class="stat-label">進捗</span><span class="stat-value" id="s-prog">0%</span></div>
+        <div><span class="stat-label">正解率</span><span class="stat-value" id="s-acc">—</span></div>
+        <div><span class="stat-label">残り</span><span class="stat-value" id="s-rem">—</span></div>
+      </div>
+      <button class="btn-ghost" onclick="gotoSetup()">← やり直す</button>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+    <div class="type-box" id="type-box" onclick="focusInp()">
+      <input class="hidden-inp" id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <p class="focus-note" id="focus-note">クリックしてフォーカス</p>
+    <div class="complete-bar" id="complete-bar">
+      <span>完成！よくできました</span>
+      <span class="complete-score" id="final-score"></span>
+      <button class="btn-ghost" onclick="gotoSetup()" style="margin-left:auto;">もう一度</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="rule"></div>
+<p class="wm">type to learn · learn to write</p>
+
+<script>
+let target = '';
+let typed  = '';
+
+const SAMPLE = `In recent years, the debate over whether governments should invest more heavily in renewable energy sources has gained considerable momentum. While some argue that such investment is too costly, I firmly believe that prioritising renewable energy is both economically and environmentally essential for sustainable development.
+
+To begin with, renewable energy reduces long-term costs significantly. Although the initial infrastructure investment may be high, solar and wind power generate electricity with minimal operational expenses. Countries like Denmark and Germany have demonstrated that large-scale renewable adoption can lower consumer energy bills over time.`;
+
+function show(id) {
+  ['screen-setup','screen-read','screen-type'].forEach(s => {
+    document.getElementById(s).style.display = (s === id) ? 'block' : 'none';
+  });
+}
+
+function loadSample() { document.getElementById('source').value = SAMPLE; }
+function focusInp() { const i = document.getElementById('inp'); if(i) i.focus(); }
+
+function gotoSetup() {
+  typed = ''; target = '';
+  show('screen-setup');
+}
+
+function gotoRead() {
+  const raw = document.getElementById('source').value.trim();
+  if (!raw) { alert('テキストを入力してください'); return; }
+  target = raw;
+  document.getElementById('read-body').textContent = raw;
+  show('screen-read');
+}
+
+function gotoType() {
+  typed = '';
+  document.getElementById('complete-bar').classList.remove('show');
+  document.getElementById('focus-note').style.display = 'block';
+  show('screen-type');
+  render();
+  setTimeout(focusInp, 80);
+}
+
+function render() {
+  const box = document.getElementById('type-box');
+
+  /*
+    アプローチ:
+    - テキストを「単語」「スペース」「改行」のトークンに分割
+    - 単語は <span style="display:inline-block; white-space:nowrap"> でまとめる
+      → 単語の途中で折り返されない
+    - スペースは単独の span
+    - 改行は <br> + 空行用の高さ
+    - 各文字に typed 状況に応じた色クラスをつける
+    - カーソルは typed.length の位置にだけ挿入
+  */
+
+  const tokens = tokenize(target);
+  let html = '';
+  let cursorDone = false;
+
+  for (const tok of tokens) {
+    if (tok.type === 'newline') {
+      if (!cursorDone && typed.length === tok.start) {
+        html += '<span class="cursor"></span>';
+        cursorDone = true;
+      }
+      html += '<br><span style="display:block;height:0.5em;"></span>';
+      continue;
+    }
+
+    if (tok.type === 'space') {
+      const i = tok.start;
+      if (!cursorDone && typed.length === i) {
+        html += '<span class="cursor"></span>';
+        cursorDone = true;
+      }
+      const cls = i < typed.length ? (typed[i] === ' ' ? 'ch-ok' : 'ch-err') : 'ch-ghost';
+      html += `<span class="${cls}">&nbsp;</span>`;
+      continue;
+    }
+
+    // word
+    let inner = '';
+    for (let k = 0; k < tok.text.length; k++) {
+      const i  = tok.start + k;
+      const ch = tok.text[k].replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      if (!cursorDone && typed.length === i) {
+        inner += '<span class="cursor"></span>';
+        cursorDone = true;
+      }
+      const cls = i < typed.length
+        ? (typed[i] === target[i] ? 'ch-ok' : 'ch-err')
+        : 'ch-ghost';
+      inner += `<span class="${cls}">${ch}</span>`;
+    }
+    html += `<span style="display:inline-block;white-space:nowrap;">${inner}</span>`;
+  }
+
+  if (!cursorDone) html += '<span class="cursor"></span>';
+
+  html += '<input class="hidden-inp" id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">';
+  box.innerHTML = html;
+  document.getElementById('inp').addEventListener('keydown', handleKey);
+
+  // stats
+  const pct = Math.round(typed.length / target.length * 100);
+  document.getElementById('s-prog').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('s-rem').textContent = Math.max(0, target.length - typed.length);
+  if (typed.length > 0) {
+    let ok = 0;
+    for (let x = 0; x < typed.length; x++) if (typed[x] === target[x]) ok++;
+    document.getElementById('s-acc').textContent = Math.round(ok / typed.length * 100) + '%';
+  } else {
+    document.getElementById('s-acc').textContent = '—';
+  }
+
+  if (typed.length >= target.length) {
+    let ok = 0;
+    for (let x = 0; x < typed.length; x++) if (typed[x] === target[x]) ok++;
+    document.getElementById('final-score').textContent = `正解率 ${Math.round(ok/typed.length*100)}%`;
+    document.getElementById('complete-bar').classList.add('show');
+    document.getElementById('focus-note').style.display = 'none';
+  }
+}
+
+function tokenize(str) {
+  const tokens = [];
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === '\n') {
+      tokens.push({ type:'newline', start:i, text:'\n' }); i++;
+    } else if (str[i] === ' ') {
+      tokens.push({ type:'space', start:i, text:' ' }); i++;
+    } else {
+      let j = i;
+      while (j < str.length && str[j] !== ' ' && str[j] !== '\n') j++;
+      tokens.push({ type:'word', start:i, text:str.slice(i,j) });
+      i = j;
+    }
+  }
+  return tokens;
+}
+
+function handleKey(e) {
+  if (typed.length >= target.length) return;
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    if (typed.length > 0) typed = typed.slice(0,-1);
+    render(); return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (target[typed.length] === '\n') { typed += '\n'; render(); }
+    return;
+  }
+  if (e.key.length === 1) {
+    e.preventDefault();
+    typed += e.key;
+    render();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('screen-type').style.display !== 'none') {
+    const inp = document.getElementById('inp');
+    if (inp && e.target !== inp) focusInp();
+  }
+});
+</script>
+</body>
+</html>
